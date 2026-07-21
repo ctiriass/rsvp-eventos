@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Links dos Convidados{% endblock %}
+{% block content %}
+<section class="card wide">
+<h1>Links dos Convidados - {{ evento_nome }}</h1>
+<p><a href="{{ url_for('admin.admin', segredo=segredo) }}">Voltar ao painel</a></p>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>Código</th><th>Nome</th><th>Telefone</th><th>Limite</th><th>Link RSVP</th></tr></thead><tbody>
+{% for convidado in convidados %}<tr><td>{{ convidado.id }}</td><td>{{ convidado.codigo }}</td><td>{{ convidado.nome }}</td><td>{{ convidado.telefone }}</td><td>{{ convidado.limite or 1 }}</td><td><a href="{{ convidado.link }}" target="_blank">{{ convidado.link }}</a></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

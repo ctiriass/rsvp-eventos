@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}
+Detalhes do Convidado
+{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+    <h1>
+        {% if confirmacao %}
+            Detalhes da Confirmação
+        {% else %}
+            Este convidado ainda não respondeu
+        {% endif %}
+    </h1>
+
+    <p>
+        <strong>Convidado:</strong>
+        {{ convidado.nome }}
+    </p>
+
+    <p>
+        <strong>Telefone:</strong>
+        {{ convidado.telefone }}
+    </p>
+
+    <p>
+        <strong>Limite:</strong>
+        {{ limite }}
+    </p>
+
+    {% if confirmacao %}
+        <p>
+            <strong>Confirmados:</strong>
+            {{ participantes|length }} / {{ limite }}
+        </p>
+
+        <p>
+            <strong>Vagas restantes:</strong>
+            {{ restantes }}
+        </p>
+
+        <p>
+            <strong>Data:</strong>
+            {{ confirmacao.data_confirmacao or 'Data não informada' }}
+        </p>
+
+        <h2>Participantes informados</h2>
+
+        {% if participantes %}
+            <ul>
+                {% for p in participantes %}
+                    <li>
+                        {{ p.nome }} —
+                        {% if p.tipo == 'Crianca' and p.idade is not none %}
+                            Criança, {{ p.idade }} anos
+                        {% else %}
+                            Adulto
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Nenhum participante foi localizado nesta confirmação.</p>
+        {% endif %}
+
+        <h2>Observações</h2>
+
+        <p>
+            {{ confirmacao.observacoes or 'Nenhuma observação.' }}
+        </p>
+    {% endif %}
+
+    <p>
+        <a
+            class="button secondary"
+            href="{{ url_for(
+                'admin_convidados.alterar_limite',
+                segredo=segredo,
+                convidado_id=convidado.id
+            ) }}"
+        >
+            Alterar limite
+        </a>
+    </p>
+
+    {% if confirmacao %}
+        <form
+            method="POST"
+            action="{{ url_for(
+                'admin_convidados.resetar_convidado',
+                segredo=segredo,
+                convidado_id=convidado.id
+            ) }}"
+            onsubmit="return confirm(
+                'Tem certeza que deseja limpar esta confirmação?'
+            );"
+        >
+            <button
+                class="button"
+                type="submit"
+            >
+                Limpar confirmação
+            </button>
+        </form>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for('admin.admin', segredo=segredo) }}">
+            Voltar ao painel
+        </a>
+    </p>
+</section>
+{% endblock %}

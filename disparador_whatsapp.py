@@ -1,142 +1,307 @@
-import re
-import time
 import random
-import requests
+import time
+from pathlib import Path
+from typing import Any
+
 import pywhatkit
 
-BASE_URL = "https://amelia90.onrender.com"
-CAMINHO_CONVITE = r"C:\Projetos\amelia90\uploads\convite.png"
-
-SUPABASE_URL = "https://oqfokoxdnwvfbkvzeqew.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9xZm9rb3hkbnd2ZmJrdnplcWV3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MDc5NDEsImV4cCI6MjA5NjE4Mzk0MX0.JuC0RPkYZlUJM7itCVOAQCV_-XFv2v2ZkOVqeMe3Q-c"
-
-LIMITE_DE_ENVIO = 15
-
-
-def headers():
-    return {
-        "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}",
-        "Content-Type": "application/json"
-    }
+from config import (
+    CAMINHO_CONVITE,
+    LIMITE_DE_ENVIO,
+    PAUSA_MAXIMA,
+    PAUSA_MINIMA,
+)
+from services.eventos import buscar_evento_ativo
+from services.whatsapp import (
+    limpar_telefone,
+    montar_mensagem,
+)
+from supabase_client import get, patch
 
 
-def limpar_telefone(telefone):
-    numeros = re.sub(r"\D", "", str(telefone))
+def carregar_evento_ativo() -> dict[str, Any]:
+    """
+    Busca o evento atualmente marcado como ativo no banco.
+    """
 
-    if numeros.startswith("55"):
-        return "+" + numeros
+    evento = buscar_evento_ativo()
 
-    return "+55" + numeros
+    if not evento:
+        raise RuntimeError(
+            "Nenhum evento ativo foi encontrado. "
+            "Ative um evento no painel administrativo."
+        )
+
+    return evento
 
 
-def buscar_convidados():
-    url = (
-        f"{SUPABASE_URL}/rest/v1/convidados"
-        f"?select=id,nome,telefone,codigo"
-        f"&whatsapp_enviado=eq.false"
-        f"&order=nome.asc"
-        f"&limit={LIMITE_DE_ENVIO}"
+def obter_caminho_convite(
+    evento: dict[str, Any],
+) -> Path:
+    """
+    Define a imagem do convite do evento.
+
+    Durante a transição, utiliza primeiro o campo imagem_convite
+    do banco. Caso ele esteja vazio, utiliza CAMINHO_CONVITE do .env.
+    """
+
+    imagem_evento = str(
+        evento.get("imagem_convite") or ""
+    ).strip()
+
+    if imagem_evento:
+        caminho = Path(imagem_evento)
+
+        if not caminho.is_absolute():
+            caminho = Path.cwd() / caminho
+
+        return caminho
+
+    return Path(CAMINHO_CONVITE)
+
+
+def validar_disparador(
+    caminho_convite: Path,
+) -> None:
+    """
+    Valida as configurações necessárias antes dos envios.
+    """
+
+    if not caminho_convite.exists():
+        raise FileNotFoundError(
+            "Imagem do convite não encontrada: "
+            f"{caminho_convite}"
+        )
+
+    if PAUSA_MINIMA > PAUSA_MAXIMA:
+        raise ValueError(
+            "PAUSA_MINIMA não pode ser maior "
+            "que PAUSA_MAXIMA."
+        )
+
+    if LIMITE_DE_ENVIO <= 0:
+        raise ValueError(
+            "LIMITE_DE_ENVIO deve ser maior que zero."
+        )
+
+
+def buscar_convidados(
+    evento_id: int,
+) -> list[dict[str, Any]]:
+    """
+    Busca convidados pendentes de envio do evento ativo.
+    """
+
+    return get(
+        "convidados",
+        (
+            "?select=id,nome,telefone,codigo"
+            f"&evento_id=eq.{evento_id}"
+            "&whatsapp_enviado=eq.false"
+            "&order=nome.asc"
+            f"&limit={LIMITE_DE_ENVIO}"
+        ),
     )
 
-    resposta = requests.get(
-        url,
-        headers=headers()
+
+def marcar_como_enviado(
+    convidado_id: int,
+    evento_id: int,
+) -> None:
+    """
+    Marca o convite como enviado no Supabase.
+    """
+
+    patch(
+        "convidados",
+        (
+            f"?id=eq.{convidado_id}"
+            f"&evento_id=eq.{evento_id}"
+        ),
+        {
+            "whatsapp_enviado": True,
+        },
     )
 
-    resposta.raise_for_status()
 
-    return resposta.json()
+def enviar_convite(
+    convidado: dict[str, Any],
+    evento_id: int,
+    caminho_convite: Path,
+) -> bool:
+    """
+    Envia um convite individual.
 
+    Retorna True quando o envio e a atualização no banco
+    forem concluídos.
+    """
 
-def marcar_como_enviado(convidado_id):
-    url = (
-        f"{SUPABASE_URL}/rest/v1/convidados"
-        f"?id=eq.{convidado_id}"
+    nome = str(
+        convidado.get("nome") or ""
+    ).strip()
+
+    telefone = limpar_telefone(
+        convidado.get("telefone", "")
     )
 
-    dados = {
-        "whatsapp_enviado": True
-    }
+    codigo = str(
+        convidado.get("codigo") or ""
+    ).strip()
 
-    resposta = requests.patch(
-        url,
-        json=dados,
-        headers=headers()
+    if not codigo:
+        raise ValueError(
+            "O convidado não possui código RSVP."
+        )
+
+    convidado_id = convidado.get("id")
+
+    if convidado_id is None:
+        raise ValueError(
+            "O convidado não possui identificador."
+        )
+
+    pywhatkit.sendwhats_image(
+        receiver=telefone,
+        img_path=str(caminho_convite),
+        caption=montar_mensagem(
+            nome=nome,
+            codigo=codigo,
+            evento=evento,
+        ),
+        wait_time=25,
+        tab_close=True,
+        close_time=5,
     )
 
-    resposta.raise_for_status()
+    marcar_como_enviado(
+        convidado_id=int(convidado_id),
+        evento_id=evento_id,
+    )
+
+    return True
 
 
-def montar_mensagem(nome, codigo):
-    link = f"{BASE_URL}/rsvp/{codigo}"
+def aguardar_proximo_envio() -> None:
+    """
+    Aplica uma pausa aleatória entre os envios.
+    """
 
-    return f"""Olá, {nome}!
+    pausa = random.randint(
+        PAUSA_MINIMA,
+        PAUSA_MAXIMA,
+    )
 
-É com muita alegria que convidamos você para a comemoração dos 90 anos da Dona Amélia.
+    print(
+        f"Aguardando {pausa} segundos..."
+    )
 
-Sua presença será muito especial para nós.
-
-Para confirmar sua presença e informar os nomes dos participantes, acesse o link abaixo:
-
-{link}
-
-Os nomes informados serão encaminhados ao cerimonial para análise e validação.
-
-Aguardamos você!
-"""
+    time.sleep(pausa)
 
 
-def enviar_convites():
-    convidados = buscar_convidados()
+def enviar_convites() -> None:
+    """
+    Executa um lote de disparos para o evento ativo.
+    """
 
-    print(f"Total de convidados neste lote: {len(convidados)}")
+    try:
+        evento = carregar_evento_ativo()
 
-    if not convidados:
-        print("Nenhum convidado pendente de envio.")
+        evento_id = int(evento["id"])
+        evento_nome = str(
+            evento.get("nome")
+            or f"Evento {evento_id}"
+        )
+
+        caminho_convite = obter_caminho_convite(
+            evento
+        )
+
+        validar_disparador(
+            caminho_convite
+        )
+
+        convidados = buscar_convidados(
+            evento_id
+        )
+
+    except (
+        FileNotFoundError,
+        RuntimeError,
+        ValueError,
+    ) as erro:
+        print(f"Erro ao iniciar disparador: {erro}")
         return
 
-    for convidado in convidados:
+    print(
+        f"Evento ativo: {evento_id} - "
+        f"{evento_nome}"
+    )
+    print(
+        f"Imagem do convite: {caminho_convite}"
+    )
+    print(
+        "Total de convidados neste lote: "
+        f"{len(convidados)}"
+    )
 
-        convidado_id = convidado["id"]
-        nome = convidado["nome"]
-        telefone = convidado["telefone"]
-        codigo = convidado["codigo"]
+    if not convidados:
+        print(
+            "Nenhum convidado pendente de envio."
+        )
+        return
 
-        telefone_formatado = limpar_telefone(telefone)
-        mensagem = montar_mensagem(nome, codigo)
+    total_enviados = 0
+    total_erros = 0
+
+    for indice, convidado in enumerate(
+        convidados,
+        start=1,
+    ):
+        nome = str(
+            convidado.get("nome")
+            or "Convidado sem nome"
+        )
 
         print("----------------------------------------")
-        print(f"Enviando para: {nome}")
-        print(f"Telefone: {telefone_formatado}")
-        print(f"Link: {BASE_URL}/rsvp/{codigo}")
+        print(
+            f"[{indice}/{len(convidados)}] "
+            f"Preparando envio para: {nome}"
+        )
 
         try:
-
-            pywhatkit.sendwhats_image(
-                receiver=telefone_formatado,
-                img_path=CAMINHO_CONVITE,
-                caption=mensagem,
-                wait_time=25,
-                tab_close=True,
-                close_time=5
+            enviar_convite(
+                convidado=convidado,
+                evento=evento,
+                evento_id=evento_id,
+                caminho_convite=caminho_convite,
             )
 
-            marcar_como_enviado(convidado_id)
+            total_enviados += 1
 
-            print(f"Enviado e marcado no Supabase: {nome}")
+            print(
+                "Enviado e marcado no Supabase: "
+                f"{nome}"
+            )
 
         except Exception as erro:
+            total_erros += 1
 
-            print(f"Erro ao enviar para {nome}: {erro}")
-            print("Este convidado NÃO foi marcado como enviado.")
+            print(
+                f"Erro ao enviar para {nome}: "
+                f"{erro}"
+            )
+            print(
+                "Este convidado NÃO foi marcado "
+                "como enviado."
+            )
 
-        pausa = random.randint(35, 60)
+        if indice < len(convidados):
+            aguardar_proximo_envio()
 
-        print(f"Aguardando {pausa} segundos...")
-        time.sleep(pausa)
-
+    print("----------------------------------------")
     print("Lote concluído!")
+    print(f"Enviados com sucesso: {total_enviados}")
+    print(f"Falhas: {total_erros}")
 
 
 if __name__ == "__main__":

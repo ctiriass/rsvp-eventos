@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if evento %}Editar Evento{% else %}Novo Evento{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+    <h1>{% if evento %}Editar Evento{% else %}Novo Evento{% endif %}</h1>
+
+    <form method="POST" enctype="multipart/form-data">
+        <label>Nome do evento</label>
+        <input
+            name="nome"
+            required
+            value="{{ evento.nome if evento else '' }}"
+        >
+
+        <label>Descrição</label>
+        <textarea name="descricao" rows="4">{{ evento.descricao if evento else '' }}</textarea>
+
+        <label>Data</label>
+        <input
+            type="date"
+            name="data_evento"
+            value="{{ evento.data_evento if evento and evento.data_evento else '' }}"
+        >
+
+        <label>Horário</label>
+        <input
+            type="time"
+            name="hora_evento"
+            value="{{ evento.hora_evento if evento and evento.hora_evento else '' }}"
+        >
+
+        <label>Local</label>
+        <input
+            name="local"
+            value="{{ evento.local if evento else '' }}"
+        >
+
+        <label>Link do mapa</label>
+        <input
+            type="url"
+            name="maps_link"
+            value="{{ evento.maps_link if evento else '' }}"
+        >
+
+        <label>Imagem do convite</label>
+        <input
+            type="file"
+            name="imagem_arquivo"
+            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+        >
+        {% if evento and evento.imagem_convite %}
+            <p class="field-help">
+                Imagem atual: <strong>{{ evento.imagem_convite }}</strong>.
+                Escolha outro arquivo apenas para substituí-la.
+            </p>
+        {% else %}
+            <p class="field-help">Formatos aceitos: PNG, JPG, JPEG ou WEBP.</p>
+        {% endif %}
+
+        <label>Texto que acompanhará a imagem no WhatsApp</label>
+        <textarea
+            name="mensagem_convite"
+            rows="12"
+            placeholder="Olá, {nome}!&#10;&#10;Você está convidado para {evento}.&#10;&#10;Confirme sua presença: {link}"
+        >{{ evento.mensagem_convite if evento and evento.mensagem_convite else '' }}</textarea>
+
+        <div class="field-help message-help">
+            <strong>Variáveis disponíveis:</strong>
+            <code>{nome}</code>, <code>{evento}</code>, <code>{link}</code>,
+            <code>{data}</code>, <code>{hora}</code>, <code>{local}</code> e
+            <code>{maps_link}</code>.
+            Se o campo ficar vazio, o sistema utilizará o texto padrão.
+        </div>
+
+        <div class="actions-row">
+            <button class="button" type="submit">Salvar</button>
+            <a
+                class="button secondary"
+                href="{{ url_for('admin_eventos.listar_eventos', segredo=segredo) }}"
+            >
+                Voltar
+            </a>
+        </div>
+    </form>
+</section>
+{% endblock %}

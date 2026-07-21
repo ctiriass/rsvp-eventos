@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Eventos</title>
+
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 40px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        .topo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #2c3e50;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            vertical-align: middle;
+        }
+
+        .ativo {
+            color: green;
+            font-weight: bold;
+        }
+
+        .inativo {
+            color: #999;
+        }
+
+        .acoes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 15px;
+            border: 0;
+            border-radius: 4px;
+            text-decoration: none;
+            color: white;
+            background: #3498db;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            opacity: .9;
+        }
+
+        .btn-verde {
+            background: #27ae60;
+        }
+
+        .btn-amarelo {
+            background: #f39c12;
+        }
+
+        .btn-painel {
+            background: #965f47;
+        }
+
+        form {
+            display: inline;
+            margin: 0;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <div class="topo">
+        <h1>Eventos</h1>
+
+        <a
+            class="btn btn-verde"
+            href="{{ url_for('admin_eventos.novo_evento', segredo=segredo) }}"
+        >
+            Novo Evento
+        </a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Descrição</th>
+                <th>Data</th>
+                <th>Status</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for evento in eventos %}
+            <tr>
+                <td>{{ evento.nome }}</td>
+                <td>{{ evento.descricao }}</td>
+                <td>{{ evento.data_evento or '-' }}</td>
+
+                <td>
+                    {% if evento.ativo %}
+                        <span class="ativo">Ativo</span>
+                    {% else %}
+                        <span class="inativo">Inativo</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    <div class="acoes">
+                        {% if evento.ativo %}
+                            <a
+                                class="btn btn-painel"
+                                href="{{ url_for('admin.admin', segredo=segredo) }}"
+                            >
+                                Abrir painel
+                            </a>
+                        {% endif %}
+
+                        <a
+                            class="btn"
+                            href="{{ url_for(
+                                'admin_eventos.editar_evento',
+                                segredo=segredo,
+                                evento_id=evento.id
+                            ) }}"
+                        >
+                            Editar
+                        </a>
+
+                        {% if not evento.ativo %}
+                            <form
+                                method="post"
+                                action="{{ url_for(
+                                    'admin_eventos.ativar_evento_admin',
+                                    segredo=segredo,
+                                    evento_id=evento.id
+                                ) }}"
+                            >
+                                <button
+                                    class="btn btn-amarelo"
+                                    type="submit"
+                                >
+                                    Ativar
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">
+                    Nenhum evento cadastrado.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

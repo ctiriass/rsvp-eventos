@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Disparador de WhatsApp{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+    <h1>Disparador de WhatsApp - {{ evento_nome }}</h1>
+
+    <div class="summary-grid">
+        <div>
+            <strong>{{ pendentes }}</strong>
+            <span>Pendentes de envio</span>
+        </div>
+        <div>
+            <strong>{{ enviados }}</strong>
+            <span>Já enviados</span>
+        </div>
+    </div>
+
+    {% if base_url_local %}
+        <div class="alert error">
+            <strong>Atenção ao link do convite.</strong>
+            <span>
+                O BASE_URL está definido como {{ base_url }}. Esse endereço funciona
+                somente no seu computador. Antes do envio real, configure no .env
+                o endereço público do sistema hospedado.
+            </span>
+        </div>
+    {% endif %}
+
+    <div class="alert success">
+        <strong>Antes de começar</strong>
+        <span>
+            Abra o WhatsApp Web no navegador e mantenha a sessão conectada.
+            Durante o disparo, não use o mouse ou teclado nas abas abertas automaticamente.
+        </span>
+    </div>
+
+    <form id="form-disparador" method="post" action="{{ url_for('admin_disparador.iniciar_disparador', segredo=segredo) }}">
+        <label for="quantidade"><strong>Quantidade neste lote</strong></label>
+        <input
+            id="quantidade"
+            name="quantidade"
+            type="number"
+            min="1"
+            max="100"
+            value="{{ limite_padrao }}"
+            required
+        >
+
+        <p>
+            Pausa configurada entre os envios:
+            <strong>{{ pausa_minima }} a {{ pausa_maxima }} segundos</strong>.
+        </p>
+
+        <button
+            id="botao-iniciar"
+            class="button"
+            type="submit"
+            {% if pendentes == 0 %}disabled{% endif %}
+        >
+            Iniciar disparo
+        </button>
+
+        <a class="button secondary" href="{{ url_for('admin.admin', segredo=segredo) }}">
+            Voltar ao painel
+        </a>
+    </form>
+
+    <div id="painel-progresso" class="progress-card" data-status-url="{{ url_for('admin_disparador.status_disparador', segredo=segredo) }}">
+        <h2>Andamento</h2>
+
+        <progress id="barra-progresso" value="{{ estado.processados }}" max="{{ estado.total if estado.total else 1 }}"></progress>
+
+        <p id="texto-progresso">
+            {{ estado.processados }} de {{ estado.total }} processado(s)
+        </p>
+
+        <p>
+            Enviados: <strong id="total-enviados">{{ estado.enviados }}</strong>
+            · Falhas: <strong id="total-falhas">{{ estado.falhas }}</strong>
+        </p>
+
+        <p id="mensagem-disparador">{{ estado.mensagem }}</p>
+    </div>
+</section>
+
+<script src="{{ url_for('static', filename='js/disparador.js') }}"></script>
+{% endblock %}

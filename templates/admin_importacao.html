@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}
+Importar convidados
+{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+    <h1>Importar convidados</h1>
+
+    <p>
+        <strong>Evento ativo:</strong>
+        {{ evento_nome }}
+    </p>
+
+    <p>
+        A planilha deve estar no formato <strong>.xlsx</strong> e possuir
+        as colunas <strong>CONTATO</strong>, <strong>TELEFONE</strong> e
+        <strong>LIMITE</strong>.
+    </p>
+
+    {% if erro %}
+        <div class="alert error" role="alert">
+            <strong>Não foi possível importar.</strong>
+            <span>{{ erro }}</span>
+        </div>
+    {% endif %}
+
+    <form
+        method="POST"
+        enctype="multipart/form-data"
+        id="form-importacao"
+    >
+        <label for="arquivo">
+            <strong>Planilha de convidados</strong>
+        </label>
+        <input
+            id="arquivo"
+            name="arquivo"
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            required
+        >
+
+        <fieldset class="option-group">
+            <legend>Como deseja importar?</legend>
+
+            <label class="radio-option">
+                <input
+                    type="radio"
+                    name="modo"
+                    value="substituir"
+                    {% if modo_selecionado != 'adicionar' %}checked{% endif %}
+                >
+                <span>
+                    <strong>Substituir a lista atual</strong>
+                    <small>
+                        Apaga convidados, confirmações e participantes
+                        somente do evento ativo antes da importação.
+                    </small>
+                </span>
+            </label>
+
+            <label class="radio-option">
+                <input
+                    type="radio"
+                    name="modo"
+                    value="adicionar"
+                    {% if modo_selecionado == 'adicionar' %}checked{% endif %}
+                >
+                <span>
+                    <strong>Adicionar à lista existente</strong>
+                    <small>
+                        Mantém os convidados atuais e acrescenta os novos.
+                    </small>
+                </span>
+            </label>
+        </fieldset>
+
+        <div class="actions-row">
+            <button
+                class="button"
+                type="submit"
+                id="botao-importar"
+            >
+                Importar convidados
+            </button>
+
+            <a
+                class="button secondary"
+                href="{{ url_for('admin.admin', segredo=segredo) }}"
+            >
+                Cancelar
+            </a>
+        </div>
+    </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const formulario = document.getElementById("form-importacao");
+    const botao = document.getElementById("botao-importar");
+
+    formulario.addEventListener("submit", function (evento) {
+        const modo = formulario.querySelector(
+            'input[name="modo"]:checked'
+        );
+
+        if (
+            modo &&
+            modo.value === "substituir" &&
+            !window.confirm(
+                "A lista atual deste evento será apagada antes da importação. Deseja continuar?"
+            )
+        ) {
+            evento.preventDefault();
+            return;
+        }
+
+        botao.disabled = true;
+        botao.textContent = "Importando...";
+    });
+</script>
+{% endblock %}

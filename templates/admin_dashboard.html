@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}
+Painel Administrativo
+{% endblock %}
+
+{% block content %}
+<section class="card wide">
+    <h1>Painel Administrativo - {{ evento_nome }}</h1>
+
+    {% if importados is not none %}
+        <div class="alert success" role="status">
+            <strong>Importação concluída.</strong>
+            <span>
+                A lista foi {{ acao_importacao }} e
+                {{ importados }} convidado(s) foram importados.
+            </span>
+        </div>
+    {% endif %}
+
+    <div class="summary-grid">
+        <div>
+            <strong>{{ resumo.total_convidados }}</strong>
+            <span>Convites</span>
+        </div>
+        <div>
+            <strong>{{ resumo.total_responderam }}</strong>
+            <span>Responderam</span>
+        </div>
+        <div>
+            <strong>{{ resumo.total_pendentes }}</strong>
+            <span>Pendentes</span>
+        </div>
+        <div>
+            <strong>{{ resumo.total_participantes }}</strong>
+            <span>Participantes</span>
+        </div>
+        <div>
+            <strong>{{ resumo.total_adultos }}</strong>
+            <span>Adultos</span>
+        </div>
+        <div>
+            <strong>{{ resumo.total_criancas }}</strong>
+            <span>Crianças</span>
+        </div>
+    </div>
+
+    <p>
+        <a
+            class="button"
+            href="{{ url_for('admin_convidados.listar_convidados', segredo=segredo) }}"
+        >
+            Ver links dos convidados
+        </a>
+
+        <a
+            class="button"
+            href="{{ url_for('admin_importacao.importar_convidados', segredo=segredo) }}"
+        >
+            Importar convidados
+        </a>
+
+        <a
+            class="button"
+            href="{{ url_for('admin_disparador.disparador', segredo=segredo) }}"
+        >
+            Disparar WhatsApp
+        </a>
+
+        <a
+            class="button secondary"
+            href="{{ url_for('admin_exportacao.exportar_excel', segredo=segredo) }}"
+        >
+            Exportar Excel
+        </a>
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Convidado</th>
+                    <th>Telefone</th>
+                    <th>Limite</th>
+                    <th>Confirmados</th>
+                    <th>Restantes</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for c in convidados %}
+                <tr>
+                    <td>{{ c.nome }}</td>
+                    <td>{{ c.telefone }}</td>
+                    <td>{{ c.limite }}</td>
+                    <td>{{ c.total }} / {{ c.limite }}</td>
+                    <td>{{ c.restantes }}</td>
+                    <td>{{ c.status }}</td>
+                    <td>
+                        <a
+                            href="{{ url_for(
+                                'admin_convidados.detalhes_convidado',
+                                segredo=segredo,
+                                convidado_id=c.id
+                            ) }}"
+                        >
+                            Detalhes
+                        </a>
+
+                        ·
+
+                        <a
+                            href="{{ url_for(
+                                'admin_convidados.alterar_limite',
+                                segredo=segredo,
+                                convidado_id=c.id
+                            ) }}"
+                        >
+                            Limite
+                        </a>
+
+                        ·
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'admin_convidados.resetar_convidado',
+                                segredo=segredo,
+                                convidado_id=c.id
+                            ) }}"
+                            style="display: inline;"
+                            onsubmit="return confirm(
+                                'Tem certeza que deseja limpar a confirmação deste convidado?'
+                            );"
+                        >
+                            <button
+                                type="submit"
+                                class="link-button"
+                            >
+                                Limpar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="7">
+                        Nenhum convidado cadastrado neste evento.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

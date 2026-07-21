@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: amelia90
+    name: rsvp-eventos
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ evento_nome }}{% endblock %}
+{% block content %}
+<div class="invite-wrap">
+    <img src="{{ url_for('publico.uploads', nome_arquivo=convite_arquivo) }}" class="invite-image" alt="Convite">
+    <section class="card center">
+        <h1>Olá, {{ nome }}!</h1>
+        <p>Ficamos muito felizes em convidar você para a comemoração: <strong>{{ evento_nome }}</strong>.</p>
+        <p>Para confirmar sua presença, clique no botão abaixo e informe os nomes completos das pessoas que participarão.</p>
+        <a class="button" href="{{ url_for('publico.confirmar', codigo=codigo) }}">Confirmar Presença</a>
+        {% if maps_link %}<a class="button secondary" href="{{ maps_link }}" target="_blank" rel="noopener">📍 Como Chegar</a>{% endif %}
+    </section>
+</div>
+{% endblock %}

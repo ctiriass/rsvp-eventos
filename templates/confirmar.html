@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Confirmar Presença{% endblock %}
+{% block content %}
+<section class="card form-card">
+    <h1>Participantes da Família</h1>
+    <p>Convite vinculado a: <strong>{{ nome_convidado }}</strong></p>
+    <p>Este convite permite informar até <strong>{{ limite }}</strong> participante(s).</p>
+    <form method="POST">
+        <div id="participantes">
+            <div class="participant">
+                <label>Nome Completo</label><input type="text" name="nome[]" required>
+                <label>Tipo</label><select name="tipo[]"><option value="Adulto">Adulto</option><option value="Crianca">Criança</option></select>
+                <label>Idade (somente criança)</label><input type="number" name="idade[]" min="0">
+            </div>
+        </div>
+        <button type="button" class="button secondary" onclick="adicionarParticipante()">➕ Adicionar Participante</button>
+        <button type="submit" class="button">ENVIAR SOLICITAÇÃO</button>
+    </form>
+</section>
+{% endblock %}
+{% block scripts %}<script>window.LIMITE_PARTICIPANTES = {{ limite }};</script><script src="{{ url_for('static', filename='js/confirmar.js') }}"></script>{% endblock %}
