@@ -4,7 +4,6 @@ from config import validar_configuracao
 from routes.admin import admin_bp
 from routes.admin_convidados import admin_convidados_bp
 from routes.admin_eventos import admin_eventos_bp
-from routes.admin_disparador import admin_disparador_bp
 from routes.admin_exportacao import admin_exportacao_bp
 from routes.admin_importacao import admin_importacao_bp
 from routes.publico import publico_bp
@@ -18,14 +17,18 @@ def create_app() -> Flask:
     )
 
     app = Flask(__name__)
+
+    # Limite máximo para uploads: 10 MB
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
+    # Rotas públicas
     app.register_blueprint(publico_bp)
+
+    # Rotas administrativas
     app.register_blueprint(admin_bp)
     app.register_blueprint(admin_convidados_bp)
     app.register_blueprint(admin_exportacao_bp)
     app.register_blueprint(admin_importacao_bp)
-    app.register_blueprint(admin_disparador_bp)
     app.register_blueprint(admin_eventos_bp)
 
     return app

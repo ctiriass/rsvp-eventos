@@ -1,6 +1,5 @@
 from typing import Any
 
-from config import EVENTO_ATIVO_ID
 from supabase_client import get, patch, post
 
 
@@ -35,22 +34,14 @@ def buscar_evento_por_id(
 
 
 def buscar_evento_ativo() -> dict[str, Any] | None:
-    """
-    Retorna o evento marcado como ativo no banco de dados.
-
-    Durante a migração, caso nenhum evento esteja marcado como ativo,
-    tenta localizar o evento definido por EVENTO_ATIVO_ID no arquivo .env.
-    """
+    """Retorna o único evento marcado como ativo no banco de dados."""
 
     registros = get(
         "eventos",
         "?ativo=eq.true&select=*&limit=1",
     )
 
-    if registros:
-        return registros[0]
-
-    return buscar_evento_por_id(EVENTO_ATIVO_ID)
+    return registros[0] if registros else None
 
 
 def obter_evento_ativo_id() -> int:
